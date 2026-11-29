@@ -1,6 +1,7 @@
 package com.example.visualizer1;
 
 import javafx.application.Application;
+import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -10,7 +11,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
@@ -24,9 +24,9 @@ public class Visualizer extends Application {
     private int canvas_hight = 300;
     private int canvas_width = 800;
     private double bardistance = 4.5;
-    private int barcount = 32;
+    private int barcount = 100;
     private int visiblebars = barcount/2;
-    private double barwidth = (double) canvas_width / visiblebars;
+    private double barwidth;
     private String bgColor = "#111111";
     private boolean rainbow = true;
     private double[] smoothing = new double[barcount];
@@ -56,7 +56,7 @@ public class Visualizer extends Application {
         buttonstyle(back);
 
 
-        Label a = new Label("Audio Visualizer");
+        Label a = new Label("AUDIO VISUALIZER");
         a.setTextFill(Color.WHITESMOKE);
 
         //Layout erstellen
@@ -73,7 +73,7 @@ public class Visualizer extends Application {
         player.setAudioSpectrumNumBands(barcount);
         player.setAudioSpectrumListener((timestamp, duration, magnitudes, phases) -> {
 
-
+            barwidth = (double) canvas_width / visiblebars;
             gc.setFill(Color.web(bgColor));
 
             gc.fillRect(0,0,canvas_width,canvas_hight);
@@ -101,7 +101,7 @@ public class Visualizer extends Application {
                 gc.fillRoundRect(
                         i * barwidth,
                         canvas_hight - pixel,
-                        barwidth - bardistance,
+                        Math.max(1,barwidth - bardistance),
                         pixel * 1.5,
                         10,
                         10);
@@ -130,10 +130,7 @@ public class Visualizer extends Application {
         });
 
         setting.setOnAction(event -> {
-
-            System.out.println("Settings hier");
-            OpenSettings();
-
+            openSettings();
 
         });
 
@@ -151,13 +148,26 @@ public class Visualizer extends Application {
         b.setTextFill(Color.WHITESMOKE);
     }
 
-    public void OpenSettings(){
+    public void openSettings(){
 
 
         //EINSTELLUNGSBUTTONS
-        CheckBox rainbowja = new CheckBox("true");
+        Label et1 = new Label("EINSTELLUNGEN");
+        et1.setTextFill(Color.WHITESMOKE);
+        Label et2 = new Label("Verstärkung");
+        et2.setTextFill(Color.WHITESMOKE);
+        Label et3 = new Label("Anzahl");
+        et3.setTextFill(Color.WHITESMOKE);
+        Label et4 = new Label("Abstand");
+        et4.setTextFill(Color.WHITESMOKE);
+        CheckBox rainbowja = new CheckBox("Regenbogen");
+        rainbowja.setTextFill(Color.WHITESMOKE);
         Slider gainSlider = new Slider(0.5, 2.0, gain);
-        VBox anzeige2 = new VBox(rainbowja,gainSlider);
+        Slider barslider = new Slider(2,barcount,visiblebars);
+        Slider distanceslider = new Slider(1,20,bardistance);
+        VBox anzeige2 = new VBox(10,et1,rainbowja,et2,gainSlider,et3,barslider,et4,distanceslider);
+        anzeige2.setPadding(new Insets(15));
+        anzeige2.setStyle("-fx-background-color: " + bgColor + ";");
 
         rainbowja.setSelected(rainbow);
         rainbowja.setOnAction(event -> {
@@ -172,6 +182,13 @@ public class Visualizer extends Application {
         gainSlider.valueProperty().addListener((obs, alt, neu) -> {
             gain = neu.doubleValue();
         });
+        barslider.valueProperty().addListener((obs, alt, neu) -> {
+            visiblebars = (int) neu.doubleValue();
+        });
+        distanceslider.valueProperty().addListener((obs, alt, neu) -> {
+            bardistance = neu.doubleValue();
+        });
+
 
 
         Scene settingsScene = new Scene(anzeige2, 300, 400);
