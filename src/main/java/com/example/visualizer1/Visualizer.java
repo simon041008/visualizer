@@ -9,6 +9,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
+import javafx.scene.input.TransferMode;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -20,6 +21,7 @@ import javafx.stage.Stage;
 
 import java.io.File;
 import java.util.Arrays;
+import java.util.List;
 
 public class Visualizer extends Application {
 
@@ -35,6 +37,7 @@ public class Visualizer extends Application {
     private boolean rainbow = true;
     private double[] smoothing = new double[barcount];
     private double gain = 1.6;
+    private boolean dragNdrop = false;
 
     private float barweight = 0.0089F;
     private String titel = "Ether Disco";
@@ -98,17 +101,36 @@ public class Visualizer extends Application {
         });
 
         files.setOnAction(event -> {
-            FileChooser f = new FileChooser();
-            f.setTitle("Song Auswählen");
-            new FileChooser.ExtensionFilter("Audio", "*.mp3", "*.wav");
-            f.getExtensionFilters().add(new FileChooser.ExtensionFilter("Audio", "*.mp3", "*.wav"));
-            File file =f.showOpenDialog(stage);
-            if (file != null) { loadSong(file.toURI().toString(), file.getName()); }
+            dragNdrop = !dragNdrop;
+            if (dragNdrop) { a.setText("Ziehe deine MP3 Datei hier rein"); } else { a.setText(titel); }
         });
+
+
 
         //Stage
         Scene scene = new Scene(stack1, canvas_width + 80, canvas_hight + 80);
         stage.setTitle("Audio Visualizer");
+
+            scene.setOnDragOver(event -> {
+                if(dragNdrop && event.getDragboard().hasFiles()) {
+                    event.acceptTransferModes(TransferMode.COPY);
+                }
+            });
+            scene.setOnDragDropped(event -> {
+                List<File> list = event.getDragboard().getFiles();
+                File file = list.get(0);
+                String n = file.getName().toLowerCase();
+                if(n.endsWith(".mp3") || n.endsWith(".wav")){
+                    loadSong(file.toURI().toString(), file.getName());
+                    dragNdrop = false;
+                    event.setDropCompleted(true);
+                }
+                else{
+                    a.setText("Nur mp3 oder wav");
+                    event.setDropCompleted(true);
+                }
+
+            });
 
         stage.setScene(scene);
         stage.show();
