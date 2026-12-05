@@ -15,7 +15,11 @@ import javafx.scene.layout.VBox;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
 import javafx.scene.paint.Color;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+
+import java.io.File;
+import java.util.Arrays;
 
 public class Visualizer extends Application {
 
@@ -37,79 +41,38 @@ public class Visualizer extends Application {
     Media song;
     MediaPlayer player;
 
+    Button b = new Button("▷");
+    Button setting = new Button("⚙");
+    Button skip = new Button("▷▷");
+    Button back = new Button("◁◁");
+    Button files = new Button("\uD83D\uDCC2");
+    Label a = new Label("AUDIO VISUALIZER");
+    Stage stage;
+    GraphicsContext gc;
 
 
 
     @Override
     public void start(Stage stage){
-
-        //Buttons erstellen
-        Button b = new Button("▷");
-        Button setting = new Button("⚙");
-        Button skip = new Button("▷▷");
-        Button back = new Button("◁◁");
-
+        this.stage = stage;
         //buttons designen
         buttonstyle(b);
         buttonstyle(setting);
         buttonstyle(skip);
         buttonstyle(back);
-
-
-        Label a = new Label("AUDIO VISUALIZER");
-        a.setTextFill(Color.WHITESMOKE);
-
-        //Layout erstellen
-        HBox buttons = new HBox(10,back,b,skip,setting);
+        buttonstyle(files);
+        HBox buttons = new HBox(10,back,b,skip,files,setting);
         Canvas visual = new Canvas(canvas_width,canvas_hight);
-        GraphicsContext gc = visual.getGraphicsContext2D();
+        gc = visual.getGraphicsContext2D();
         VBox stack1 = new VBox(10,a,buttons, visual);
+
+
+
+        a.setTextFill(Color.WHITESMOKE);
         stack1.setStyle("-fx-background-color: " + bgColor + ";");
 
 
-
-        song = new Media(getClass().getResource("ether-disco.mp3").toExternalForm());
-        player = new MediaPlayer(song);
-        player.setAudioSpectrumNumBands(barcount);
-        player.setAudioSpectrumListener((timestamp, duration, magnitudes, phases) -> {
-
-            barwidth = (double) canvas_width / visiblebars;
-            gc.setFill(Color.web(bgColor));
-
-            gc.fillRect(0,0,canvas_width,canvas_hight);
-            for (int i = 0; i < visiblebars; i++){       //BALKEN ZEICHNEN HIER
-
-               if (rainbow == true){    //Rainbow mode
-                   gc.setFill(Color.hsb(i * 360.0 / visiblebars, 0.75,1));
-
-               }
-               else {
-                   gc.setFill(Color.WHITE);
-               }
-
-               //SMOOTHING
-                float hoehe = Math.max(0, (magnitudes[i] + 60) / 60);
-                if (hoehe >= smoothing[i]){
-                    smoothing[i] = hoehe;
-                }
-                else{
-                    smoothing[i] = Math.max(smoothing[i] - barweight, hoehe);
-
-                }
-                double pixel = Math.min(canvas_hight, smoothing[i] * canvas_hight * gain);
-                //ZEICHNEN
-                gc.fillRoundRect(
-                        i * barwidth,
-                        canvas_hight - pixel,
-                        Math.max(1,barwidth - bardistance),
-                        pixel * 1.5,
-                        10,
-                        10);
-            }
-
-        });
-
-        player.setAudioSpectrumInterval(0.01); //Refresh rate
+        loadSong(getClass().getResource("ether-disco.mp3").toExternalForm(), "Ether Disco");
 
 
         //Play Button
@@ -134,6 +97,14 @@ public class Visualizer extends Application {
 
         });
 
+        files.setOnAction(event -> {
+            FileChooser f = new FileChooser();
+            f.setTitle("Song Auswählen");
+            new FileChooser.ExtensionFilter("Audio", "*.mp3", "*.wav");
+            f.getExtensionFilters().add(new FileChooser.ExtensionFilter("Audio", "*.mp3", "*.wav"));
+            File file =f.showOpenDialog(stage);
+            if (file != null) { loadSong(file.toURI().toString(), file.getName()); }
+        });
 
         //Stage
         Scene scene = new Scene(stack1, canvas_width + 80, canvas_hight + 80);
@@ -197,5 +168,61 @@ public class Visualizer extends Application {
         settingsStage.setScene(settingsScene);
         settingsStage.show();
 
+    }
+
+
+    public void loadSong(String uri, String name){
+        Arrays.fill(smoothing, 0);
+        MediaPlayer oldPlayer = player;
+        song = new Media(uri);
+        player = new MediaPlayer(song);
+        player.setAudioSpectrumNumBands(barcount);
+        player.setAudioSpectrumListener((timestamp, duration, magnitudes, phases) -> {
+
+            barwidth = (double) canvas_width / visiblebars;
+            gc.setFill(Color.web(bgColor));
+
+            gc.fillRect(0,0,canvas_width,canvas_hight);
+            for (int i = 0; i < visiblebars; i++){       //BALKEN ZEICHNEN HIER
+
+                if (rainbow == true){    //Rainbow mode
+                    gc.setFill(Color.hsb(i * 360.0 / visiblebars, 0.75,1));
+
+                }
+                else {
+                    gc.setFill(Color.WHITE);
+                }
+
+                //SMOOTHING
+                float hoehe = Math.max(0, (magnitudes[i] + 60) / 60);
+                if (hoehe >= smoothing[i]){
+                    smoothing[i] = hoehe;
+                }
+                else{
+                    smoothing[i] = Math.max(smoothing[i] - barweight, hoehe);
+
+                }
+                double pixel = Math.min(canvas_hight, smoothing[i] * canvas_hight * gain);
+                //ZEICHNEN
+                gc.fillRoundRect(
+                        i * barwidth,
+                        canvas_hight - pixel,
+                        Math.max(1,barwidth - bardistance),
+                        pixel * 1.5,
+                        10,
+                        10);
+            }
+
+        });
+
+        player.setAudioSpectrumInterval(0.01); //Refresh rate
+        if (oldPlayer != null) {
+            oldPlayer.stop();
+            oldPlayer.dispose();
+        }
+        playing = false;
+        b.setText("▷");
+        titel = name;
+        a.setText(name);
     }
 }
