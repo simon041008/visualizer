@@ -17,6 +17,7 @@ import javafx.scene.media.MediaPlayer;
 import javafx.scene.paint.Color;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 import java.io.File;
 import java.util.Arrays;
@@ -35,6 +36,7 @@ public class Visualizer extends Application {
     private boolean rainbow = true;
     private double[] smoothing = new double[barcount];
     private double gain = 1.6;
+    private boolean settingsopen = false;
 
     private float barweight = 0.0089F;
     private String titel = "Ether Disco";
@@ -93,17 +95,38 @@ public class Visualizer extends Application {
         });
 
         setting.setOnAction(event -> {
-            openSettings();
-
+            if(!settingsopen) {
+                settingsopen = true;
+                openSettings();
+            }
         });
 
         files.setOnAction(event -> {
             FileChooser f = new FileChooser();
             f.setTitle("Song Auswählen");
-            new FileChooser.ExtensionFilter("Audio", "*.mp3", "*.wav");
             f.getExtensionFilters().add(new FileChooser.ExtensionFilter("Audio", "*.mp3", "*.wav"));
             File file =f.showOpenDialog(stage);
             if (file != null) { loadSong(file.toURI().toString(), file.getName()); }
+        });
+
+        skip.setOnAction(event -> {
+           if (player.getTotalDuration().isUnknown()){
+               return;
+            }
+            else{
+                double newtime = Math.min(player.getCurrentTime().toSeconds() + 10, player.getTotalDuration().toSeconds());
+                player.seek(Duration.seconds(newtime));
+            }
+        });
+
+        back.setOnAction(event -> {
+            if (player.getTotalDuration().isUnknown()){
+                return;
+            }
+            else {
+                double newtime = Math.max(player.getCurrentTime().toSeconds() - 10, 0);
+                player.seek(Duration.seconds(newtime));
+            }
         });
 
         //Stage
@@ -167,15 +190,21 @@ public class Visualizer extends Application {
         settingsStage.setTitle("Einstellungen");
         settingsStage.setScene(settingsScene);
         settingsStage.show();
-
+        settingsStage.setOnHidden(event -> settingsopen = false);
     }
 
 
     public void loadSong(String uri, String name){
+       try  {
+            song =new Media(uri);
+            player = new MediaPlayer(song);
+
+       } catch (Exception e) {
+           a.setText("Datei nicht lesbar");
+           return;
+       }
         Arrays.fill(smoothing, 0);
         MediaPlayer oldPlayer = player;
-        song = new Media(uri);
-        player = new MediaPlayer(song);
         player.setAudioSpectrumNumBands(barcount);
         player.setAudioSpectrumListener((timestamp, duration, magnitudes, phases) -> {
 
